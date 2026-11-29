@@ -1,0 +1,80 @@
+{
+  "base": {
+    "signed_lakh": 38.84,
+    "cash_lakh": 31.46,
+    "deals": 39.3,
+    "meetings": 76,
+    "proposals": 65,
+    "brands": 148
+  },
+  "stretch": {
+    "signed_lakh": 61.15,
+    "cash_lakh": 49.53,
+    "deals": 54.9
+  },
+  "baseline_no_new_bets": {
+    "signed_lakh": 16.53,
+    "cash_lakh": 13.39
+  },
+  "bets_total_cash_lakh": {
+    "base": 18.07,
+    "stretch": 36.14
+  },
+  "bets": [
+    {
+      "id": "B1",
+      "name": "Deal SLA + pay-to-lock",
+      "cash_base_lakh": 3.13,
+      "cash_stretch_lakh": 4.86,
+      "confidence": 0.9,
+      "person_weeks": 2,
+      "budget_inr": 0,
+      "score": 1.8
+    },
+    {
+      "id": "B2",
+      "name": "Renewals + results pack",
+      "cash_base_lakh": 6.42,
+      "cash_stretch_lakh": 9.56,
+      "confidence": 0.6,
+      "person_weeks": 4,
+      "budget_inr": 15000,
+      "score": 1.2
+    },
+    {
+      "id": "B3",
+      "name": "Warm intro engine",
+      "cash_base_lakh": 3.42,
+      "cash_stretch_lakh": 8.5,
+      "confidence": 0.8,
+      "person_weeks": 6,
+      "budget_inr": 40000,
+      "score": 0.79
+    },
+    {
+      "id": "B4",
+      "name": "Inbound page",
+      "cash_base_lakh": 1.84,
+      "cash_stretch_lakh": 4.49,
+      "confidence": 0.6,
+      "person_weeks": 4,
+      "budget_inr": 50000,
+      "score": 0.47
+    },
+    {
+      "id": "B5",
+      "name": "Price tiers + anchor",
+      "cash_base_lakh": 3.27,
+      "cash_stretch_lakh": 8.74,
+      "confidence": 0.3,
+      "person_weeks": 5,
+      "budget_inr": 30000,
+      "score": 0.36
+    }
+  ],
+  "sensitivity": {
+    "paid_early_70pct_cash_lakh": 24.47,
+    "warm_win_60pct_cash_lakh": 27.11
+  },
+  "meetings_per_owner_per_week": 1.9
+}
