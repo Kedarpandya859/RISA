@@ -20,35 +20,61 @@ export function llmConfig(req) {
   return { base: 'https://ai-gateway.vercel.sh/v1', key, model, provider: 'Vercel AI Gateway', mock: process.env.MOCK_LLM === '1' };
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+
+function fallbacks(c) {
+  const env = (process.env.AI_FALLBACK_MODELS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (env.length) return env;
+  if (c.provider === 'Google Gemini API') return ['gemini-3.5-flash', 'gemini-3.1-flash-lite'];
+  if (c.provider === 'Vercel AI Gateway') return ['google/gemini-2.5-flash-lite'];
+  return [];
+}
+
+async function callModel(c, model, payload) {
+  const r = await fetch(`${c.base}/chat/completions`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${c.key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...payload, model }),
+  });
+  const text = await r.text();
+  let j = {};
+  try { j = JSON.parse(text); } catch { /* not json */ }
+  if (Array.isArray(j)) j = j[0] || {};
+  return { ok: r.ok, status: r.status, j, text };
+}
+
 export async function chatCompletion(req, { system, messages, tools }) {
   const c = llmConfig(req);
   if (c.mock) return mockCompletion(messages);
   if (!c.key) throw Object.assign(new Error('not_configured'), { status: 503 });
 
-  const body = {
-    model: c.model,
+  const payload = {
     messages: [{ role: 'system', content: system }, ...messages],
     tools: tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } })),
     tool_choice: 'auto',
     temperature: 0.2,
-    max_tokens: 1500,
+    max_tokens: 2000,
     stream: false,
   };
-  const r = await fetch(`${c.base}/chat/completions`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${c.key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  const text = await r.text();
-  let j = {};
-  try { j = JSON.parse(text); } catch { /* not json */ }
-  if (!r.ok) {
-    const msg = (j.error && (j.error.message || j.error)) || text.slice(0, 300);
-    throw Object.assign(new Error(String(msg)), { status: r.status === 429 ? 429 : 502, code: r.status === 429 ? 'rate_limited' : 'model_error' });
+  // Try the main model (with short backoff), then fallbacks when the provider is busy.
+  const plan = [c.model, c.model, ...fallbacks(c).filter((m) => m !== c.model)];
+  let last = null;
+  for (let i = 0; i < plan.length; i++) {
+    if (i > 0) await sleep(i === 1 ? 1200 : 400);
+    const out = await callModel(c, plan[i], payload);
+    if (out.ok) {
+      const message = out.j.choices && out.j.choices[0] && out.j.choices[0].message;
+      if (!message) throw Object.assign(new Error('No message in model response'), { status: 502, code: 'model_error' });
+      return { message, model: out.j.model || plan[i], usage: out.j.usage };
+    }
+    last = out;
+    if (!RETRYABLE.has(out.status)) break;
   }
-  const message = j.choices && j.choices[0] && j.choices[0].message;
-  if (!message) throw Object.assign(new Error('No message in model response'), { status: 502, code: 'model_error' });
-  return { message, model: j.model || c.model, usage: j.usage };
+  const err = last.j.error || {};
+  const msg = err.message || (typeof err === 'string' ? err : '') || last.text.slice(0, 300);
+  const busy = RETRYABLE.has(last.status);
+  throw Object.assign(new Error(String(msg)), { status: busy ? 503 : 502, code: busy ? 'model_busy' : 'model_error' });
 }
 
 // Scripted model for local testing (MOCK_LLM=1): calls two tools, then answers from their results.
