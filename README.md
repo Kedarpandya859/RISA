@@ -99,9 +99,10 @@ Needs Node 18+. There are no npm dependencies.
    - `SUPABASE_URL`
    - `SUPABASE_KEY` (publishable/anon key)
    - `AI_MODEL` (default `google/gemini-2.5-flash`)
-   - optionally `AI_GATEWAY_API_KEY`. On Vercel, AI Gateway also works with the project's OIDC token.
-
-   To use another OpenAI-compatible API instead, set `LLM_BASE_URL` and `LLM_API_KEY`.
+   - a model key, one of:
+     - nothing extra: on Vercel, AI Gateway works with the project's OIDC token once AI Gateway credit is enabled on the account
+     - `GEMINI_API_KEY`: a free Google AI Studio key
+     - `LLM_BASE_URL` + `LLM_API_KEY`: any other OpenAI-compatible API
 
 ## Model scripts
 

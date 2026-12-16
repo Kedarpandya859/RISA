@@ -500,7 +500,7 @@ async function boot(){
   for(const c of COLS){Store.local[c]={};Store.tomb[c]={};Store.shared[c]={}}
   render();setTab(view.tab);sugs();hello();
   await Store.init();bump();
-  try{const r=await fetch('/api/chat',{cache:'no-store'});const j=await r.json();if(j.configured){provider='server';$('#cpprov').textContent=`${j.model} via Vercel AI Gateway · app data only`}}catch(e){}
+  try{const r=await fetch('/api/chat',{cache:'no-store'});const j=await r.json();if(j.configured){provider='server';$('#cpprov').textContent=`${j.model} via ${j.provider||'server'} · app data only`}}catch(e){}
   if(!provider)$('#cpprov').textContent='Copilot offline: server has no AI key configured';
   window.GC={compute,queryRecords,calc,snapshot,rules,TOOLS,Store,planCalc,bets};
 }

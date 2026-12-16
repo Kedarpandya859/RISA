@@ -1,14 +1,23 @@
-// One chat-completions call to an OpenAI-compatible endpoint.
-// Default: Vercel AI Gateway (https://ai-gateway.vercel.sh/v1), authenticated with
-// AI_GATEWAY_API_KEY, or the deployment's OIDC token when no key is set.
-// LLM_BASE_URL + LLM_API_KEY point it at any other OpenAI-compatible API instead.
+// One chat-completions call to an OpenAI-compatible endpoint. Provider order:
+//   LLM_API_KEY (+ LLM_BASE_URL)  any OpenAI-compatible API
+//   GEMINI_API_KEY                Google AI Studio key (free tier, no card)
+//   AI_GATEWAY_API_KEY / OIDC     Vercel AI Gateway (default on Vercel)
 
 export function llmConfig(req) {
-  const base = (process.env.LLM_BASE_URL || 'https://ai-gateway.vercel.sh/v1').replace(/\/$/, '');
+  let model = process.env.AI_MODEL || 'google/gemini-2.5-flash';
+  // 1) Any OpenAI-compatible API you point at explicitly
+  if (process.env.LLM_API_KEY) {
+    const base = (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
+    return { base, key: process.env.LLM_API_KEY, model, provider: 'custom', mock: process.env.MOCK_LLM === '1' };
+  }
+  // 2) A free Google AI Studio key: Gemini's OpenAI-compatible endpoint
+  if (process.env.GEMINI_API_KEY) {
+    return { base: 'https://generativelanguage.googleapis.com/v1beta/openai', key: process.env.GEMINI_API_KEY, model: model.replace(/^google\//, ''), provider: 'Google Gemini API', mock: process.env.MOCK_LLM === '1' };
+  }
+  // 3) Vercel AI Gateway: API key, or the deployment's OIDC token
   const oidc = req && req.headers ? req.headers['x-vercel-oidc-token'] : undefined;
-  const key = process.env.LLM_API_KEY || process.env.AI_GATEWAY_API_KEY || oidc || process.env.VERCEL_OIDC_TOKEN || '';
-  const model = process.env.AI_MODEL || 'google/gemini-2.5-flash';
-  return { base, key, model, mock: process.env.MOCK_LLM === '1' };
+  const key = process.env.AI_GATEWAY_API_KEY || oidc || process.env.VERCEL_OIDC_TOKEN || '';
+  return { base: 'https://ai-gateway.vercel.sh/v1', key, model, provider: 'Vercel AI Gateway', mock: process.env.MOCK_LLM === '1' };
 }
 
 export async function chatCompletion(req, { system, messages, tools }) {

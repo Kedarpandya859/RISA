@@ -25,7 +25,7 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'GET') {
     const c = llmConfig(req);
-    return res.status(200).json({ configured: Boolean(c.key) || c.mock, model: c.mock ? 'mock' : c.model });
+    return res.status(200).json({ configured: Boolean(c.key) || c.mock, model: c.mock ? 'mock' : c.model, provider: c.mock ? 'mock' : c.provider });
   }
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'GET, POST');
