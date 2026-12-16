@@ -8,7 +8,7 @@
 
 | What | Where |
 |---|---|
-| 3-slide strategy deck | [docs/RISA_Growth_APM_Deck_Kedar.pdf](RISA_Growth_APM_Deck_Kedar.pdf) |
+| 3-slide strategy deck | [Google Drive](https://drive.google.com/file/d/18_QbycobNixn5AulRpuKQHPeT32Co7AF/view?usp=sharing) |
 | Working product: dashboard, campaign and task manager, AI copilot | https://risa-growth-center-rose.vercel.app |
 | GitHub repo: app code, server functions and model | https://github.com/Kedarpandya859/RISA |
 | Strategy write-up: research, assumptions, calculations, framework, limits | this file |

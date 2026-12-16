@@ -7,7 +7,7 @@ A working growth tool for the RISA Labs Growth APM assignment, Challenge B: get 
 | | |
 |---|---|
 | Live app | https://risa-growth-center-rose.vercel.app |
-| 3-slide strategy deck (PDF) | [docs/RISA_Growth_APM_Deck_Kedar.pdf](docs/RISA_Growth_APM_Deck_Kedar.pdf) |
+| 3-slide strategy deck (PDF) | [Google Drive](https://drive.google.com/file/d/18_QbycobNixn5AulRpuKQHPeT32Co7AF/view?usp=sharing) (copy in [docs/](docs/RISA_Growth_APM_Deck_Kedar.pdf)) |
 | Strategy write-up: data, assumptions, every calculation | [docs/STRATEGY.md](docs/STRATEGY.md) |
 | Model that produces every deck number | [model/sponsorship_model.py](model/sponsorship_model.py) |
 
