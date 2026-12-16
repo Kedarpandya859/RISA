@@ -2,8 +2,14 @@
 
 A working growth tool for the RISA Labs Growth APM assignment, Challenge B: get as much sponsorship cash as possible before the fest. It runs on the CampusFest 2025 sponsor dataset.
 
-**Live app:** https://risa-growth-center-rose.vercel.app
 **Author:** Pandya Kedar Rajeshkumar, IIT (BHU) Varanasi
+
+| | |
+|---|---|
+| Live app | https://risa-growth-center-rose.vercel.app |
+| 3-slide strategy deck (PDF) | [docs/RISA_Growth_APM_Deck_Kedar.pdf](docs/RISA_Growth_APM_Deck_Kedar.pdf) |
+| Strategy write-up: data, assumptions, every calculation | [docs/STRATEGY.md](docs/STRATEGY.md) |
+| Model that produces every deck number | [model/sponsorship_model.py](model/sponsorship_model.py) |
 
 What it does:
 - **Dashboard:** where every number comes from the data, at any date you pick.
