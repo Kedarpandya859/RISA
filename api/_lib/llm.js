@@ -79,7 +79,9 @@ export async function chatCompletion(req, { system, messages, tools }) {
     if (i > 0) await sleep(i === 1 ? 1200 : 400);
     const left = BUDGET - (Date.now() - started);
     if (left < 8000) break;
-    let out = await callModel(c, plan[i], payload, Math.min(45000, left));
+    // A stalled call rarely recovers: cap it at 25s, and after a timeout skip straight to the next different model.
+    if (i > 0 && last && last.status === 504 && plan[i] === plan[i - 1]) continue;
+    let out = await callModel(c, plan[i], payload, Math.min(Number(process.env.AI_CALL_TIMEOUT_MS) || 25000, left));
     // Some OpenAI-compatible endpoints reject reasoning_effort; retry the same model without it.
     if (!out.ok && out.status === 400 && payload.reasoning_effort && /reasoning/i.test(out.text)) { delete payload.reasoning_effort; out = await callModel(c, plan[i], payload, Math.min(45000, BUDGET - (Date.now() - started))); }
     if (out.ok) {
