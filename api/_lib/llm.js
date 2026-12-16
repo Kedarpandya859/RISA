@@ -4,7 +4,7 @@
 //   AI_GATEWAY_API_KEY / OIDC     Vercel AI Gateway (default on Vercel)
 
 export function llmConfig(req) {
-  let model = process.env.AI_MODEL || 'google/gemini-2.5-flash';
+  let model = process.env.AI_MODEL || 'google/gemini-3.5-flash';
   // 1) Any OpenAI-compatible API you point at explicitly
   if (process.env.LLM_API_KEY) {
     const base = (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');

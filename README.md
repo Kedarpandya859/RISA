@@ -19,7 +19,7 @@ Browser (index.html, app.js, styles.css)
   ├─ loads data.json            cleaned sponsor dataset (static, cached)
   ├─ metrics engine in app.js   funnel, campaigns, pipeline, forecast, bets: all recomputed on every change
   ├─ /api/state  ──────────────►  Vercel Function ──► Supabase Postgres (table risa_gc_docs)
-  └─ /api/chat   ──────────────►  Vercel Function ──► Vercel AI Gateway (google/gemini-2.5-flash)
+  └─ /api/chat   ──────────────►  Vercel Function ──► Google Gemini API (gemini-3.5-flash)
          ▲                                                   │
          └──── tool calls run in the browser on the same engine ◄┘
 ```
@@ -98,7 +98,7 @@ Needs Node 18+. There are no npm dependencies.
 3. Set these environment variables:
    - `SUPABASE_URL`
    - `SUPABASE_KEY` (publishable/anon key)
-   - `AI_MODEL` (default `google/gemini-2.5-flash`)
+   - `AI_MODEL` (default `gemini-3.5-flash`; the live app uses this, with `AI_FALLBACK_MODELS` as backup)
    - a model key, one of:
      - nothing extra: on Vercel, AI Gateway works with the project's OIDC token once AI Gateway credit is enabled on the account
      - `GEMINI_API_KEY`: a free Google AI Studio key
