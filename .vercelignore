@@ -1,0 +1,4 @@
+dev/
+model/__pycache__/
+*.xlsx
+.env

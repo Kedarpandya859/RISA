@@ -1,0 +1,13 @@
+{
+  "name": "risa-sponsor-growth-center",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Sponsor Growth Center: dashboard, campaign and task manager, and AI copilot for the RISA Labs Growth APM assignment (Challenge B).",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "dev": "node dev/server.mjs",
+    "dev:mock": "DB_MEMORY=1 MOCK_LLM=1 node dev/server.mjs",
+    "model": "python3 model/sponsorship_model.py"
+  }
+}
