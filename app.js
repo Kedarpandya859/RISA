@@ -453,7 +453,7 @@ function discardDraft(id){const d=drafts[id];if(!d)return;d.done=true;$('#dr-'+i
 function addMsg(cls,text){const el=document.createElement('div');el.className='m '+cls;el.textContent=text;$('#msgs').appendChild(el);el.scrollIntoView({block:'end'});return el}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 /* light markdown: paragraphs, bullet and numbered lists, bold. Escaped first, so model text can't inject HTML. */
-function md(t){const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\[(Evidence|Simulated|Inference|Assumption)(:[^\]]*)?\]/gi,(m,k,r)=>`<span class="tag ${/sim|assum/i.test(k)?'sim2':/inf/i.test(k)?'inf':'ev'}" title="${(r||'').slice(1).trim()}">${k[0].toUpperCase()+k.slice(1).toLowerCase()}</span>`).replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>');
+function md(t){const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/[\[(](Evidence|Simulated|Inference|Assumption)(:[^\])]*)?[\])]/gi,(m,k,r)=>`<span class="tag ${/sim|assum/i.test(k)?'sim2':/inf/i.test(k)?'inf':'ev'}" title="${(r||'').slice(1).trim()}">${k[0].toUpperCase()+k.slice(1).toLowerCase()}</span>`).replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>');
   const out=[];let list=null;
   for(const raw of String(t).replace(/\r/g,'').split('\n')){const line=raw.replace(/^#{1,6}\s*/,'').trimEnd();
     const ul=line.match(/^\s*[-*•]\s+(.*)$/),ol=line.match(/^\s*\d+[.)]\s+(.*)$/);
