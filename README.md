@@ -2,7 +2,7 @@
 
 A working growth tool for the RISA Labs Growth APM assignment, Challenge B: get as much sponsorship cash as possible before the fest. It runs on the CampusFest 2025 sponsor dataset.
 
-**Live app:** https://risa-growth-center.vercel.app
+**Live app:** https://risa-growth-center-rose.vercel.app
 **Author:** Pandya Kedar Rajeshkumar, IIT (BHU) Varanasi
 
 What it does:

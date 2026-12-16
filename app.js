@@ -47,8 +47,8 @@ const Store={mode:'local',shared:{},local:{},tomb:{},note:'',sig:'',
     chip()}
 };
 function busyEdit(){return $('#ov').classList.contains('on')}
-async function seed(){for(const t of D.sim.seed_tasks){const id=uid('t');await Store.put('tasks',id,{...t,created_at:new Date().toISOString()})}await Store.put('settings','seeded',{at:new Date().toISOString()})}
-function chip(){const e=$('#store');e.textContent=Store.mode==='shared'?'Live database · shared':'Local · this browser only';e.title=Store.note||''}
+async function seed(){await Promise.all(D.sim.seed_tasks.map(t=>Store.put('tasks',uid('t'),{...t,created_at:new Date().toISOString()})));await Store.put('settings','seeded',{at:new Date().toISOString()})}
+function chip(){const e=$('#store');e.className='save '+(Store.mode==='shared'?'live':'local');e.querySelector('span').textContent=Store.mode==='shared'?'Saved to shared database':'Saved in this browser only';e.title=Store.note||''}
 let bumpT=null;function bump(){ver++;cache={};clearTimeout(bumpT);bumpT=setTimeout(render,30)}
 async function log(text){await Store.put('log',uid('l'),{text,at:new Date().toISOString(),as_of:asOf()})}
 
@@ -178,22 +178,24 @@ function linkLabel(t){if(!t.link_type)return '';if(t.link_type==='campaign')retu
 
 function rOverview(){const M=compute(asOf()),t=M.target;
   const goalCash=M.impliedCashGoal,prog=Math.min(100,M.projectedCash/goalCash*100),confPct=Math.min(100,M.cashVal*M.a.paid_before_fest/goalCash*100);
-  const strips=[['Confirmed partnerships',`${M.conf.length} / ${t.confirmed_partnerships_goal}`,M.conf.length/t.confirmed_partnerships_goal,`goal: ${t.target_version}`],
+  const strips=[['Partnerships confirmed',`${M.conf.length} / ${t.confirmed_partnerships_goal}`,M.conf.length/t.confirmed_partnerships_goal,`goal: ${t.target_version}`],
     ['Qualified brands',`${M.qualified.length} / ${t.qualified_brands_goal}`,M.qualified.length/t.qualified_brands_goal,'latest qualification = qualified'],
     ['Confirmed value',inr(M.confVal),M.confVal/(t.confirmed_partnerships_goal*(M.avgDeal||93333)),`${inr(M.cashVal)} cash · ${inr(M.inKind)} in-kind`],
     ['Open pipeline',inr(M.openVal),null,`${M.opps.filter(o=>o.is_open).length} open deals · ${M.stale.length} stale`],
-    ['Cash recorded',inr(M.recorded),M.recorded/goalCash,'entered on confirmed deals; source has no receipts']];
+    ];
   const fmax=M.funnel[0][1]||1;
+  const confCash=M.cashVal*M.a.paid_before_fest,openCash=M.weightedCash*M.a.paid_before_fest,gap=Math.max(0,goalCash-M.projectedCash),scale=Math.max(goalCash,M.projectedCash)*1.04;
   $('#v-overview').innerHTML=`
-  <div class="grid2">
-    <div class="panel readout"><div class="lbl">Projected cash before the fest ${sim}</div><div class="big">${inr(M.projectedCash)}</div>
-      <div class="meter" title="Projected cash vs implied goal"><i style="width:${prog}%"></i><b style="left:${Math.min(99.5,confPct)}%"></b></div>
-      <div class="small mut">Goal ${inr(goalCash)} ${sim} = ${t.confirmed_partnerships_goal} partnerships × ${inr(M.avgDeal||93333)} avg × ${Math.round(M.a.cash_share_of_value*100)}% cash. Red tick = cash from deals already confirmed.</div>
-      <p class="small">Forecast = confirmed cash ${inr(M.cashVal)} + open cash deals × win odds (warm ${Math.round(M.wp.warm.p*100)}%, cold ${Math.round(M.wp.cold.p*100)}%) × ${Math.round(M.a.paid_before_fest*100)}% paid before the fest.</p>
-      <table class="mt small"><tr><td>Cash from confirmed deals × ${Math.round(M.a.paid_before_fest*100)}%</td><td class="n">${inr(M.cashVal*M.a.paid_before_fest)}</td></tr><tr><td>Open cash deals × win odds × ${Math.round(M.a.paid_before_fest*100)}%</td><td class="n">${inr(M.weightedCash*M.a.paid_before_fest)}</td></tr><tr><td><b>Gap to goal</b></td><td class="n ${M.projectedCash<goalCash?'warn':''}">${M.projectedCash<goalCash?inr(goalCash-M.projectedCash):'none'}</td></tr></table>
-      <p class="small mut">${M.daysToEvent>0?M.daysToEvent+' days to the fest':'Fest started '+D.meta.event_starts_at.slice(0,10)} · as of end of ${esc(M.day)} IST</p></div>
-    <div class="panel"><h2>Targets vs actuals <small>${esc(t.target_version)}</small></h2><div class="strips">${strips.map(s=>`<div class="strip"><div><div>${s[0]}</div><div class="s">${esc(s[3])}</div></div><div class="v">${s[1]}</div>${s[2]==null?'<div></div>':`<div class="bar ${s[2]>=1?'ok':s[2]<.6?'bad':''}"><i style="width:${Math.min(100,s[2]*100)}%"></i></div>`}</div>`).join('')}</div></div>
-  </div>
+  <section class="runway" aria-label="Projected cash before the fest">
+    <div class="rw-top">
+      <div><p class="rw-label">Cash we expect in hand before the fest ${sim}</p><div class="rw-figure">${inr(M.projectedCash)}<small>of ${inr(goalCash)}</small></div></div>
+      <div class="rw-side"><div>${M.daysToEvent>0?`<b>${M.daysToEvent}</b><span>days to the fest</span>`:`<b>Over</b><span>fest began ${esc(D.meta.event_starts_at.slice(5,10))}</span>`}</div><div class="gap"><b>${gap?inr(gap):'None'}</b><span>gap to goal</span></div><div><b>${M.stale.length}</b><span>stale open deals</span></div></div>
+    </div>
+    <div class="track" role="img" aria-label="Confirmed cash ${inr(confCash)}, expected from open deals ${inr(openCash)}, goal ${inr(goalCash)}"><div class="seg s1" style="width:${confCash/scale*100}%"></div><div class="seg s2" style="width:${openCash/scale*100}%"></div><span class="goal" style="left:${goalCash/scale*100}%"></span></div>
+    <div class="legend"><span><i style="background:var(--jac)"></i>From confirmed deals ${inr(confCash)}</span><span><i style="background:#9C88E0"></i>Expected from open deals ${inr(openCash)}</span><span><i style="background:var(--ink);width:2px;height:12px;border-radius:0"></i>Goal ${inr(goalCash)}</span></div>
+    <p class="rw-note">Goal = ${t.confirmed_partnerships_goal} partnerships × ${inr(M.avgDeal||93333)} average × ${Math.round(M.a.cash_share_of_value*100)}% cash. Open deals count at their win odds (warm ${Math.round(M.wp.warm.p*100)}%, cold ${Math.round(M.wp.cold.p*100)}%), and ${Math.round(M.a.paid_before_fest*100)}% of cash is assumed paid before the fest. As of end of ${esc(M.day)} IST.</p>
+  </section>
+  <div class="kpis">${strips.map(s=>`<div class="kpi"><span>${s[0]}</span><b>${s[1]}</b>${s[2]==null?'':`<div class="bar ${s[2]>=1?'ok':s[2]<.6?'bad':''}"><i style="width:${Math.min(100,s[2]*100)}%"></i></div>`}<em>${esc(s[3])}</em></div>`).join('')}</div>
   <div class="grid2 mt">
     <div class="panel"><h2>Brand funnel <small>unique brands; step and overall conversion</small></h2><div class="fun">${M.funnel.map((r,i)=>`<div class="fr"><span>${r[0]}</span><div class="b"><i style="width:${r[1]/fmax*100}%"></i></div><span class="n">${r[1]}</span><span class="c">${i?pct(r[1],M.funnel[i-1][1]):''}</span></div>`).join('')}</div>
       <p class="small mut">Biggest drop: ${(()=>{let w=null;for(let i=1;i<M.funnel.length;i++){const d=M.funnel[i-1][1]-M.funnel[i][1];if(!w||d>w[1])w=[M.funnel[i-1][0]+' → '+M.funnel[i][0],d]}return esc(w[0])+' ('+w[1]+' brands)'})()}</p></div>
@@ -212,7 +214,7 @@ function drawWeekly(){const s=$('#wk');if(!s)return;const draw=()=>{const W=s.cl
     const ymax=Math.max(...data.map(x=>Math.max(x.c,x.g)))*1.1||1,L=34,R=22,T=10,B=24,x=i=>L+(W-L-R)*(data.length>1?i/(data.length-1):0),y=v=>T+(H-T-B)*(1-v/ymax);
     const bw=Math.max(4,(W-L-R)/data.length*0.6);let h='';
     for(const v of [0,Math.round(ymax/2),Math.round(ymax)])h+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="var(--mut)">${v}</text>`;
-    data.forEach((r,i)=>{h+=`<rect x="${x(i)-bw/2}" y="${y(r.c)}" width="${bw}" height="${Math.max(0,y(0)-y(r.c))}" fill="var(--ink)" rx="2"><title>${esc(r.p)}: ${r.c} confirmed</title></rect>`;if(W>520||i%2===0)h+=`<text x="${x(i)}" y="${H-6}" font-size="10" text-anchor="middle" fill="var(--mut)">${r.p.slice(5)}</text>`});
+    data.forEach((r,i)=>{h+=`<rect x="${x(i)-bw/2}" y="${y(r.c)}" width="${bw}" height="${Math.max(0,y(0)-y(r.c))}" fill="var(--jac)" rx="2"><title>${esc(r.p)}: ${r.c} confirmed</title></rect>`;if(W>520||i%2===0)h+=`<text x="${x(i)}" y="${H-6}" font-size="10" text-anchor="middle" fill="var(--mut)">${r.p.slice(5)}</text>`});
     h+=`<polyline fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="5 4" points="${data.map((r,i)=>x(i)+','+y(r.goal)).join(' ')}"/>`;
     h+=`<text x="${W-R}" y="${T+10}" font-size="11" text-anchor="end" fill="var(--red)">dashed: path to goal</text>`;s.innerHTML=h};
   draw();if(!s._ro){s._ro=new ResizeObserver(draw);s._ro.observe(s)}}
@@ -442,26 +444,40 @@ function proposeChange(i){const kind=String(i.kind),tg=findTarget(kind,i.target)
 function showDraft(id){const d=drafts[id];const el=document.createElement('div');el.className='draft';el.id='dr-'+id;
   el.innerHTML=d.type==='task'?`<b>Draft task</b><br>${esc(d.body.title)}<div class="small mut">${esc(TM[d.body.owner_id])} · due ${esc(d.body.due)} · ${esc(d.body.priority)}${d.body.link_type?' · ↳ '+esc(linkLabel(d.body)):''}</div><div class="small">${esc(d.body.reason)}</div><div class="acts"><button class="btn sm pri" data-act="cp-confirm" data-id="${id}">Confirm and create</button><button class="btn sm" data-act="cp-discard" data-id="${id}">Discard</button></div>`
   :`<b>Draft change</b><br>${esc(d.kind.replace('_',' '))}: ${esc(d.target.label)} → <b>${esc(d.kind==='opportunity_owner'?TM[d.value]:d.value)}</b><div class="small">${esc(d.reason)}</div><div class="acts"><button class="btn sm pri" data-act="cp-confirm" data-id="${id}">Confirm change</button><button class="btn sm" data-act="cp-discard" data-id="${id}">Discard</button></div>`;
-  $('#msgs').appendChild(el);el.scrollIntoView({block:'nearest'})}
+  $('#msgs').appendChild(el);el.scrollIntoView({block:'end'})}
 async function confirmDraft(id){const d=drafts[id];if(!d||d.done)return;d.done=true;let msg;
   try{if(d.type==='task'){await addTask(d.body);msg=`Task created: “${d.body.title}” for ${TM[d.body.owner_id]}, due ${d.body.due}.`}
   else{const k=d.kind,t=d.target.id,v=d.value;if(k==='opportunity_stage')await setOpp(t,{stage:v},'copilot: '+d.reason);else if(k==='opportunity_value')await setOpp(t,{proposed_value_inr:Number(v)},'copilot: '+d.reason);else if(k==='opportunity_owner')await setOpp(t,{owner_id:v},'copilot: '+d.reason);else if(k==='campaign_status')await setCamp(t,{status:v});else if(k==='campaign_budget')await setCamp(t,{budget_inr:Number(v)});else if(k==='brand_qualification')await setQual(t,v.toLowerCase(),'copilot: '+d.reason);msg=`Change saved: ${d.target.label} → ${k==='opportunity_owner'?TM[v]:v}.`}
-  $('#dr-'+id).querySelector('.acts').innerHTML='<span class="small" style="color:var(--green)">✓ Confirmed</span>';addMsg('sys',msg);turns.push({role:'user',content:'[App note: the user confirmed draft '+id+'. '+msg+']'})}catch(e){d.done=false;addMsg('err','Could not save: '+(e&&e.code||'error'))}}
+  $('#dr-'+id).querySelector('.acts').innerHTML='<span class="small" style="color:var(--leaf);font-weight:700">Confirmed</span>';addMsg('sys',msg);turns.push({role:'user',content:'[App note: the user confirmed draft '+id+'. '+msg+']'})}catch(e){d.done=false;addMsg('err','Could not save: '+(e&&e.code||'error'))}}
 function discardDraft(id){const d=drafts[id];if(!d)return;d.done=true;$('#dr-'+id).querySelector('.acts').innerHTML='<span class="small mut">Discarded</span>';turns.push({role:'user',content:'[App note: the user discarded draft '+id+'.]'})}
-function addMsg(cls,text){const el=document.createElement('div');el.className='m '+cls;el.textContent=text;$('#msgs').appendChild(el);el.scrollIntoView({block:'nearest'});return el}
-const SUGS=['Which campaigns should we scale, change or stop?','Where is the biggest bottleneck in the funnel?','How far are we from the partnership goal and what closes the gap?','Which open deals are stale and who owns them?','Compare pipeline on 1 March vs today','How much cash have we actually received?'];
-function sugs(){$('#sugs').hidden=turns.length>0;$('#sugs').innerHTML=SUGS.map(s=>`<button type="button" data-act="sug">${esc(s)}</button>`).join('')}
-
-async function ask(onTool){
+function addMsg(cls,text){const el=document.createElement('div');el.className='m '+cls;el.textContent=text;$('#msgs').appendChild(el);el.scrollIntoView({block:'end'});return el}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+/* light markdown: paragraphs, bullet and numbered lists, bold. Escaped first, so model text can't inject HTML. */
+function md(t){const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>');
+  const out=[];let list=null;
+  for(const raw of String(t).replace(/\r/g,'').split('\n')){const line=raw.replace(/^#{1,6}\s*/,'').trimEnd();
+    const ul=line.match(/^\s*[-*•]\s+(.*)$/),ol=line.match(/^\s*\d+[.)]\s+(.*)$/);
+    if(ul||ol){const tag=ul?'ul':'ol';if(!list||list.tag!==tag){if(list)out.push(`<${list.tag}>${list.items.join('')}</${list.tag}>`);list={tag,items:[]}}list.items.push(`<li>${inl((ul||ol)[1])}</li>`);continue}
+    if(list){out.push(`<${list.tag}>${list.items.join('')}</${list.tag}>`);list=null}
+    if(line.trim())out.push(`<p>${inl(line)}</p>`)}
+  if(list)out.push(`<${list.tag}>${list.items.join('')}</${list.tag}>`);return out.join('')}
+const SUGS=['Which campaigns should we scale, change or stop?','How far are we from the partnership goal, and what closes the gap?','Which open deals are stale, and who owns them?','How much cash have we actually received?'];
+function emptyState(){$('#msgs').innerHTML=`<div class="empty"><h3>Ask about your sponsor pipeline</h3><p>I answer from this dashboard’s data as of the date at the top, show the sums I used, and tell you when the data can’t answer. I can also draft tasks and changes for you to confirm.</p><div class="sugs">${SUGS.map(s=>`<button type="button" data-act="sug">${esc(s)}</button>`).join('')}</div></div>`}
+function sugs(){if(!turns.length&&!$('#msgs').children.length)emptyState()}
+async function ask(onTool,onRetry){
   const system=rules();
   const convo=turns.slice(-14).map(t=>({role:t.role,content:t.content}));while(convo.length&&convo[0].role!=='user')convo.shift();
   const tools=TOOLS.map(t=>({name:t.name,description:t.description,parameters:t.inputSchema}));
   ctl=new AbortController();
   for(let round=0;round<8;round++){
     let r,j;
-    try{r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system,messages:convo,tools}),signal:ctl.signal})}catch(e){throw{code:e&&e.name==='AbortError'?'cancelled':'network'}}
-    try{j=await r.json()}catch(e){j={}}
-    if(!r.ok)throw{code:j.error||('http_'+r.status),message:j.message};
+    for(let attempt=0;;attempt++){
+      try{r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system,messages:convo,tools}),signal:ctl.signal})}catch(e){if(e&&e.name==='AbortError')throw{code:'cancelled'};if(attempt<1){await wait(800);continue}throw{code:'network'}}
+      try{j=await r.json()}catch(e){j={}}
+      if(r.ok)break;
+      const code=j.error||('http_'+r.status);
+      if(attempt<1&&/^(http_50[234]|model_busy|upstream_timeout)$/.test(code)){onRetry&&onRetry();await wait(1500);continue}
+      throw{code,message:j.message}}
     const m=j.message||{};const calls=Array.isArray(m.tool_calls)?m.tool_calls:[];
     if(!calls.length){const text=String(m.content||'').trim();if(!text)throw{code:'empty'};return text}
     convo.push(m);
@@ -472,33 +488,42 @@ async function ask(onTool){
       convo.push({role:'tool',tool_call_id:c.id,content:txt})}
   }
   throw{code:'too_many_rounds'}}
-const TOOLMSG={query_records:i=>`Querying ${i.table}${i.group_by?' by '+i.group_by:''}…`,get_snapshot:i=>`Loading snapshot for ${i.as_of}…`,get_opportunity_timeline:i=>`Reading history of ${i.query}…`,calculate:i=>`Calculating ${i.expression}…`,propose_task:()=>'Drafting a task for you to confirm…',propose_change:()=>'Drafting a change for you to confirm…'};
-async function send(){const q=$('#cpin').value.trim();if(!q||busy)return;if(!provider){addMsg('err','The copilot is not configured on the server yet (no AI Gateway key).');return}
-  $('#cpin').value='';addMsg('u',q);turns.push({role:'user',content:q});sugs();busy=true;$('#cpsend').textContent='Stop';
-  const el=addMsg('a','Thinking…');const prog=document.createElement('div');prog.className='prog';el.appendChild(prog);const steps=[];let got=false;
-  try{const text=await ask((n,i)=>{steps.push((TOOLMSG[n]||(()=>n))(i||{}));prog.textContent=steps.join(' · ')});got=true;
-    el.firstChild.nodeValue=text.replace(/\*\*(.+?)\*\*/g,'$1').replace(/^#{1,4}\s*/gm,'');turns.push({role:'assistant',content:text})}
-  catch(e){const c=e&&e.code;if(e&&e.text)el.firstChild.nodeValue=e.text;else if(!got)el.remove();
-    if(c!=='cancelled')addMsg('err',{model_busy:'The AI model is busy right now (free tier). Wait a few seconds and ask again.',rate_limited:'Too many questions in a short time. Try again in a few minutes.',not_configured:'The copilot is not configured on the server yet.',too_large:'The question needed too much data. Try a narrower question.',network:'Could not reach the server. Check your connection and try again.',too_many_rounds:'The copilot needed too many steps. Try a narrower question.',empty:'The model returned an empty answer. Try again.'}[c]||('The copilot hit an error ('+(c||'unknown')+(e&&e.message?': '+String(e.message).slice(0,140):'')+'). Try again.'));
+const TOOLMSG={query_records:i=>`Read ${i.table||'records'}${i.group_by?' grouped by '+i.group_by:''}`,get_snapshot:i=>`Loaded the snapshot for ${i.as_of}`,get_opportunity_timeline:i=>`Read the history of ${i.query}`,calculate:i=>`Calculated ${i.expression}`,propose_task:()=>'Drafted a task',propose_change:()=>'Drafted a change'};
+const ERRS={model_busy:'The AI model is busy right now. Wait a few seconds and send the question again.',http_504:'The AI model took too long to answer. Send the question again; a narrower question is faster.',upstream_timeout:'The AI model took too long to answer. Send the question again; a narrower question is faster.',http_502:'The AI service did not respond. Send the question again.',http_503:'The AI service is unavailable for a moment. Send the question again.',rate_limited:'Too many questions in a short time. Try again in a few minutes.',not_configured:'The copilot has no AI key on the server yet.',too_large:'That question needed too much data. Try a narrower question.',network:'Could not reach the server. Check your connection and send again.',too_many_rounds:'That question needed too many steps. Try a narrower question.',empty:'The model returned an empty answer. Send the question again.'};
+async function send(){const q=$('#cpin').value.trim();if(!q||busy)return;if(!provider){addMsg('err','The copilot has no AI key on the server yet, so it can’t answer.');return}
+  if(!turns.length)$('#msgs').innerHTML='';
+  $('#cpin').value='';grow();addMsg('u',q);turns.push({role:'user',content:q});busy=true;$('#cpsend').textContent='Stop';
+  const el=document.createElement('div');el.className='m a';el.innerHTML='<div class="thinking"><span class="dots"><i></i><i></i><i></i></span><span class="tl2">Reading the data…</span></div>';$('#msgs').appendChild(el);el.scrollIntoView({block:'end'});
+  const steps=[];const setT=x=>{const t=el.querySelector('.tl2');if(t)t.textContent=x};
+  const stepsHTML=()=>steps.length?`<details class="steps"><summary>${steps.length} step${steps.length>1?'s':''} on the data</summary><ol>${steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>`:'';
+  try{const text=await ask((n,i)=>{const m=(TOOLMSG[n]||(()=>n))(i||{});steps.push(m);setT(m+'…')},()=>setT('Model is slow, retrying…'));
+    el.innerHTML=md(text)+stepsHTML();turns.push({role:'assistant',content:text});el.scrollIntoView({block:'start'})}
+  catch(e){const c=e&&e.code;el.remove();
+    if(c!=='cancelled')addMsg('err',ERRS[c]||('The copilot hit an error ('+(c||'unknown')+(e&&e.message?': '+String(e.message).slice(0,140):'')+'). Send the question again.'));
     if(turns.length&&turns[turns.length-1].role==='user'&&turns[turns.length-1].content===q)turns.pop()}
-  finally{busy=false;$('#cpsend').textContent='Send'}}
+  finally{busy=false;$('#cpsend').textContent='Send';$('#cpin').focus()}}
+function grow(){const t=$('#cpin');t.style.height='auto';t.style.height=Math.min(160,t.scrollHeight)+'px'}
+$('#cpin').addEventListener('input',grow);
 $('#cpf').addEventListener('submit',e=>{e.preventDefault();if(busy){ctl?.abort();return}send()});
 $('#cpin').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(!busy)send()}});
-$('#cpbtn').addEventListener('click',()=>{const o=document.body.classList.toggle('cp-open');$('#cpbtn').setAttribute('aria-expanded',o);if(o)$('#cpin').focus();setTimeout(()=>drawWeekly(),50)});
-$('#cpclose').addEventListener('click',()=>{document.body.classList.remove('cp-open');$('#cpbtn').setAttribute('aria-expanded',false)});
-$('#cpclear').addEventListener('click',()=>{turns.length=0;$('#msgs').innerHTML='';hello();sugs()});
-function hello(){addMsg('a','Ask me about campaigns, pipeline, targets or tasks. I answer from this app’s data at the as-of date, show my sums, and say when the data can’t answer. I can draft tasks or changes; you confirm them.')}
+function setCp(o){document.body.classList.toggle('cp-open',o);$('#cpbtn').setAttribute('aria-expanded',o);if(o)setTimeout(()=>$('#cpin').focus(),60);setTimeout(()=>drawWeekly(),260)}
+$('#cpbtn').addEventListener('click',()=>setCp(!document.body.classList.contains('cp-open')));
+$('#cpclose').addEventListener('click',()=>setCp(false));
+$('#cpwide').addEventListener('click',()=>{const w=document.body.classList.toggle('cp-wide');$('#cpwide').setAttribute('aria-pressed',w);$('#cpwide').title=w?'Make the copilot narrower':'Make the copilot wider';setTimeout(()=>drawWeekly(),260)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('cp-open')&&!$('#ov').classList.contains('on'))setCp(false)});
+$('#cpclear').addEventListener('click',()=>{if(busy)ctl?.abort();turns.length=0;$('#msgs').innerHTML='';emptyState()});
+function hello(){}
 
 /* ---------- boot ---------- */
 async function boot(){
-  const hh=()=>document.documentElement.style.setProperty('--hh',$('#hdr').offsetHeight+'px');hh();new ResizeObserver(hh).observe($('#hdr'));
+  
   try{D=await (await fetch('data.json')).json()}catch(e){$('#v-overview').innerHTML='<div class="panel"><h2>Could not load data.json</h2><p>Open this page from its hosted link or a local web server.</p></div>';return}
   for(const t of D.team)TM[t.owner_id]=t.owner_name;for(const b of D.brands)BR[b.brand_id]=b;for(const c of D.campaigns)CA[c.sponsor_campaign_id]=c;
   $('#evname').textContent=`${D.meta.event_name} · fest ${D.meta.event_starts_at.slice(0,10)} · data ${D.meta.history_start} to ${D.meta.history_end}`;
   const ad=$('#asof');ad.min=D.meta.history_start;ad.max=D.meta.history_end;ad.value=D.meta.history_end;
   const h=(location.hash||'').slice(1);if(['overview','campaigns','pipeline','brands','tasks','plan','data'].includes(h))view.tab=h;
   for(const c of COLS){Store.local[c]={};Store.tomb[c]={};Store.shared[c]={}}
-  render();setTab(view.tab);sugs();hello();
+  render();setTab(view.tab);sugs();
   await Store.init();bump();
   try{const r=await fetch('/api/chat',{cache:'no-store'});const j=await r.json();if(j.configured){provider='server';$('#cpprov').textContent=`${j.model} via ${j.provider||'server'} · app data only`}}catch(e){}
   if(!provider)$('#cpprov').textContent='Copilot offline: server has no AI key configured';

@@ -31,13 +31,23 @@ function fallbacks(c) {
   return [];
 }
 
-async function callModel(c, model, payload) {
-  const r = await fetch(`${c.base}/chat/completions`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${c.key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...payload, model }),
-  });
-  const text = await r.text();
+// One upstream call, cut off after `ms` so a slow model can't use up the whole function time.
+async function callModel(c, model, payload, ms) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  let r, text;
+  try {
+    r = await fetch(`${c.base}/chat/completions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${c.key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, model }),
+      signal: ctl.signal,
+    });
+    text = await r.text();
+  } catch (e) {
+    const timedOut = e && e.name === 'AbortError';
+    return { ok: false, status: timedOut ? 504 : 502, j: { error: { message: timedOut ? `model ${model} took longer than ${Math.round(ms / 1000)}s` : String(e && e.message || e) } }, text: '' };
+  } finally { clearTimeout(timer); }
   let j = {};
   try { j = JSON.parse(text); } catch { /* not json */ }
   if (Array.isArray(j)) j = j[0] || {};
@@ -57,12 +67,21 @@ export async function chatCompletion(req, { system, messages, tools }) {
     max_tokens: 2000,
     stream: false,
   };
+  // Gemini 3.x thinks by default; low effort keeps a tool round to a few seconds.
+  const effort = process.env.AI_REASONING_EFFORT || (c.provider === 'Google Gemini API' ? 'low' : '');
+  if (effort && effort !== 'off') payload.reasoning_effort = effort;
+  const started = Date.now();
+  const BUDGET = Number(process.env.AI_TIME_BUDGET_MS) || 100000; // function limit is 120s (vercel.json)
   // Try the main model (with short backoff), then fallbacks when the provider is busy.
   const plan = [c.model, c.model, ...fallbacks(c).filter((m) => m !== c.model)];
   let last = null;
   for (let i = 0; i < plan.length; i++) {
     if (i > 0) await sleep(i === 1 ? 1200 : 400);
-    const out = await callModel(c, plan[i], payload);
+    const left = BUDGET - (Date.now() - started);
+    if (left < 8000) break;
+    let out = await callModel(c, plan[i], payload, Math.min(45000, left));
+    // Some OpenAI-compatible endpoints reject reasoning_effort; retry the same model without it.
+    if (!out.ok && out.status === 400 && payload.reasoning_effort && /reasoning/i.test(out.text)) { delete payload.reasoning_effort; out = await callModel(c, plan[i], payload, Math.min(45000, BUDGET - (Date.now() - started))); }
     if (out.ok) {
       const message = out.j.choices && out.j.choices[0] && out.j.choices[0].message;
       if (!message) throw Object.assign(new Error('No message in model response'), { status: 502, code: 'model_error' });
@@ -71,8 +90,10 @@ export async function chatCompletion(req, { system, messages, tools }) {
     last = out;
     if (!RETRYABLE.has(out.status)) break;
   }
+  if (!last) throw Object.assign(new Error('The model did not answer in time'), { status: 504, code: 'upstream_timeout' });
   const err = last.j.error || {};
   const msg = err.message || (typeof err === 'string' ? err : '') || last.text.slice(0, 300);
+  if (last.status === 504) throw Object.assign(new Error(String(msg)), { status: 504, code: 'upstream_timeout' });
   const busy = RETRYABLE.has(last.status);
   throw Object.assign(new Error(String(msg)), { status: busy ? 503 : 502, code: busy ? 'model_busy' : 'model_error' });
 }

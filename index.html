@@ -6,18 +6,21 @@
 <title>Sponsor Growth Center</title>
 <meta name="description" content="Sponsorship growth dashboard, campaign and task manager, and AI copilot for CampusFest (RISA Labs Growth APM assignment).">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%230d0f11%27/%3E%3Crect x=%277%27 y=%2716%27 width=%274%27 height=%279%27 fill=%27%23e8251a%27/%3E%3Crect x=%2714%27 y=%2711%27 width=%274%27 height=%2714%27 fill=%27%23fff%27/%3E%3Crect x=%2721%27 y=%277%27 width=%274%27 height=%2718%27 fill=%27%23fff%27/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header id="hdr">
-  <div class="t"><h1>Sponsor Growth Center</h1><small id="evname">Loading data…</small></div>
-  <span class="sp"></span>
-  <label>As of <input type="date" id="asof"></label>
-  <span class="chip" id="store" title="Where your changes are saved">Starting…</span>
-  <button class="btn" id="cpbtn" aria-expanded="false">AI copilot</button>
+<div class="app">
+<header class="top" id="hdr">
+  <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span><div><h1>Sponsor Growth Center</h1><p id="evname">Loading data…</p></div></div>
+  <div class="topctl">
+    <label class="asof"><span>Data as of</span><input type="date" id="asof"></label>
+    <span class="save" id="store" title="Where your changes are saved"><i></i><span>Connecting…</span></span>
+    <button class="btn ask" id="cpbtn" aria-expanded="false" aria-controls="cp"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Ask the copilot</button>
+  </div>
 </header>
-<nav id="tabs" role="tablist">
+<nav class="rail" id="tabs" role="tablist" aria-label="Sections">
   <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
   <button role="tab" data-tab="campaigns">Campaigns</button>
   <button role="tab" data-tab="pipeline">Pipeline</button>
@@ -26,8 +29,7 @@
   <button role="tab" data-tab="plan">Plan &amp; bets</button>
   <button role="tab" data-tab="data">Data</button>
 </nav>
-<div class="wrap">
-<main>
+<main id="main">
   <section class="view on" id="v-overview"></section>
   <section class="view" id="v-campaigns"></section>
   <section class="view" id="v-pipeline"></section>
@@ -36,11 +38,14 @@
   <section class="view" id="v-plan"></section>
   <section class="view" id="v-data"></section>
 </main>
-<aside id="cp" aria-label="AI copilot">
-  <div class="hd"><div><h2>Growth copilot</h2><small class="mut" id="cpprov">Answers from this app’s data only</small></div><div><button class="btn sm" id="cpclear">Clear</button> <button class="btn sm" id="cpclose" aria-label="Close copilot">✕</button></div></div>
-  <div id="msgs"></div>
-  <div class="sugs" id="sugs"></div>
-  <form id="cpf"><textarea id="cpin" rows="2" placeholder="Ask about campaigns, pipeline, targets…" aria-label="Message the copilot"></textarea><button class="btn pri" id="cpsend">Send</button></form>
+<aside id="cp" aria-label="Growth copilot">
+  <div class="cphd">
+    <div><h2>Growth copilot</h2><p id="cpprov">Answers from this app’s data only</p></div>
+    <div class="cpbtns"><button class="ib" id="cpwide" title="Make the copilot wider" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4H4v3M13 4h3v3M7 16H4v-3M13 16h3v-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span class="vh">Wider</span></button><button class="ib" id="cpclear" title="Start a new conversation"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5M4 4v3h3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="vh">New chat</span></button><button class="ib" id="cpclose" title="Close the copilot"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="vh">Close</span></button></div>
+  </div>
+  <div id="msgs" aria-live="polite"></div>
+  <form id="cpf"><textarea id="cpin" rows="1" placeholder="Ask a question about the data" aria-label="Message the copilot"></textarea><button class="btn pri" id="cpsend">Send</button></form>
+  <p class="cpfoot">Uses only this dashboard’s data. Changes need your confirmation.</p>
 </aside>
 </div>
 <div id="ov"><div id="mod" role="dialog" aria-modal="true"></div></div>

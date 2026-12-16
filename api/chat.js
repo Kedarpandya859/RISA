@@ -5,7 +5,7 @@
 // leaves the server.
 import { chatCompletion, llmConfig } from './_lib/llm.js';
 
-export const config = { maxDuration: 60 };
+export const config = { maxDuration: 120 };
 
 const MAX_CHARS = 400000;
 const MAX_MESSAGES = 60;
